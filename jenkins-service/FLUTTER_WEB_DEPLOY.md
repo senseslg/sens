@@ -16,9 +16,11 @@
 
 仓库 `FLUT/ccsl_workbench_app`（`https://jenkins@code.cambodianexpress.com/scm/flut/ccsl_workbench_app.git`，凭据 `jenkins (Bitbucket)`）。
 
-状态（2026-12-03）：
-- 两个 Jenkins 任务已建好并读回核对；仓库还没有代码，尚未构建。
-- Nginx 配置已放在服务器 `~sens/nginx-staging/workbench/`，非 root 语法检查通过，**待 23:00 后执行 `apply.sh` 启用**。
+状态（2026-12-04）：
+- 两个 Jenkins 任务已建好并读回核对，尚未构建。
+- 仓库原只有 `master`，12-04 从 `master`（`beb3cd0`）拉出 `qa`。
+- Nginx 两个站点 12-04 03:45 已启用：新域名返回 404（部署目录尚未创建，正常），80→301，`/api/` 转 8081 正常，现有站点不受影响。
+- UAT 12-04 #2 部署成功（#1 因 Flutter 版本不符失败，见下「Flutter 版本」）；登录页可用。下一步：业务登录验收后部署生产。
 
 ## 流程
 
@@ -39,9 +41,10 @@
 #!/bin/bash
 set -euo pipefail
 cd "$WORKSPACE"
+export PATH="/var/jenkins_home/opt/flutter-3.47.9/bin:$PATH"   # 项目专用 Flutter，版本跟随仓库 .fvmrc
 flutter --version
 flutter pub get
-flutter build web --release --dart-define=ENV=PROD
+flutter build web --release -t lib/main_prod.dart              # 环境由入口文件决定（UAT 用 lib/main_uat.dart）
 if [[ "$DEPLOY" == "true" ]]; then
   rm -f workbench.zip
   (cd build/web && zip -qr ../../workbench.zip .)
@@ -51,6 +54,8 @@ if [[ "$DEPLOY" == "true" ]]; then
 fi
 ```
 
+- **Flutter 版本**：每个项目用自己的 Flutter，版本按仓库 `.fvmrc`（或 `pubspec.lock` 的 `sdks.flutter`）。装在 Jenkins 容器 `/var/jenkins_home/opt/flutter-<版本>`（容器以 root 运行），任务脚本里 `export PATH` 指向它，不改全局 PATH、不升级共用的 Flutter（Jenkins 默认 Flutter 为 3.13.9，另有 `opt/flutter` 3.3.10，被其他任务使用）。安装：下载官方 `flutter_linux_<版本>-stable.tar.xz`（约 1.5GB，wms-db 下载约 80 秒），按 `releases_linux.json` 的 sha256 校验后解压到新目录。工作台 3.47.9 于 2026-12-04 安装，首次构建约 4 分钟。
+- **入口文件**：工作台用 `lib/main_uat.dart` / `lib/main_prod.dart` 区分环境，`lib/main.dart` 默认 UAT；`--dart-define=ENV` 不生效。新项目先看仓库的 Makefile/README 确认入口。
 - 目录由 Jenkins 以 engineer 身份创建，不需要 sudo，也不需要预先放 `deploy.sh`。
 - 上一版保留为 `dist.prev`。回滚：`ssh engineer@… 'cd ~/prod/workbench && mv dist dist.bad && mv dist.prev dist'`。
 - 任务是全新的：只检出 `ccsl_workbench_app`，与其他 APP 仓库无关；Copy from 只复制 Jenkins 配置骨架（参数、SSH 部署方式），复制后仓库、分支、脚本都已替换。
@@ -62,6 +67,7 @@ fi
 - **缓存与 Vue 前端不同**：Flutter Web 的 `main.dart.js`、`flutter_bootstrap.js`、`assets/`、`canvaskit/` 文件名不带哈希，不能长缓存；全站 `Cache-Control: no-cache`（ETag 校验，未变返回 304），`index.html` 和 `flutter_service_worker.js` 用 `no-store`。
 - `gzip_types` 在 server 内重写时要带上全局列表，并加 `application/wasm`。
 - 先放到 `~sens/nginx-staging/<应用>/`，用独立测试主配置做 `nginx -t -c`（非 root 只会报日志目录无权限）。
+- **重载用 `nginx -s reload`，不是 `systemctl reload`**：主应用服务器的 nginx 主进程自 2026-08-20 起手动启动，不归 systemd 管，`systemctl reload` 会报 not active。sens 对 `nginx -t`、`nginx -s reload` 有免密 sudo（`/etc/sudoers.d/sens-nginx-maintenance`），复制 conf 文件仍需 sudo 密码。`apply.sh` 已于 12-04 改为自动判断。
 - 启用：`sudo bash ~/nginx-staging/workbench/apply.sh`。脚本不覆盖已有文件，先 `nginx -t`，失败自动撤回，成功才 `reload`，并检查新旧站点状态码。撤销：`sudo bash … apply.sh rollback`。
 
 ### 4. 首次部署与验收
