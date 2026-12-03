@@ -54,7 +54,7 @@ fi
 - 目录由 Jenkins 以 engineer 身份创建，不需要 sudo，也不需要预先放 `deploy.sh`。
 - 上一版保留为 `dist.prev`。回滚：`ssh engineer@… 'cd ~/prod/workbench && mv dist dist.bad && mv dist.prev dist'`。
 - 任务是全新的：只检出 `ccsl_workbench_app`，与其他 APP 仓库无关；Copy from 只复制 Jenkins 配置骨架（参数、SSH 部署方式），复制后仓库、分支、脚本都已替换。
-- Jenkins 机器上装有 Flutter（另一个任务 `APP/prod/CE-CCSL` 也在用，仅说明工具已存在），版本以首次构建日志的 `flutter --version` 为准；工程的 Dart SDK 约束要与之匹配。
+- Jenkins 机器上装有 Flutter（快递员 APP 打包任务 `APP/prod/CCSL-Courier`（原名 `CE-CCSL`，仓库 `ccsl_courier_app`）也在用，仅说明工具已存在），版本以首次构建日志的 `flutter --version` 为准；工程的 Dart SDK 约束要与之匹配。
 
 ### 3. Nginx 站点（需 sudo，影响全站，23:00 后）
 
