@@ -23,6 +23,7 @@
 | `ccsl/uat/ccsl-webapp-uat` | webapp UAT |
 | `ccsl/prod/ccsl-backend-prod` / `ccsl-frontend-prod` / `ccsl-webapp-prod` | 生产 |
 | `ccsl/prod/i18n` | 国际化 |
+| `ccsl/uat/ccsl-workbench-app-uat` / `ccsl/prod/ccsl-workbench-app-prod` | CCSL 工作台 APP Web 端（Flutter），见 [FLUTTER_WEB_DEPLOY.md](FLUTTER_WEB_DEPLOY.md) |
 
 其他文件夹：`APP`、`AppTranslation`、`mall`、`otwms`、`TMS`、`restart-tms`、`toucha`。
 
@@ -80,6 +81,10 @@ python jenkins_builds.py log  --job ccsl/uat/ccsl-backend-uat --build 2345
 - 关键行包括触发人、检出提交、提交说明、`[ERROR]`、`BUILD SUCCESS/FAILURE`、`Finished:`。
 - 输出会去掉 Jenkins 注解（`ha://…`）和颜色码，含 password/token/secret 等字样的行替换为 `[已隐藏疑似敏感行]`。
 - 列表中结果为 `RUNNING` 表示 `build.xml` 尚无结果（运行中或异常中止）。
+
+## 新增部署任务
+
+- [Flutter Web 部署到 CCSL 主应用服务器](FLUTTER_WEB_DEPLOY.md)：Jenkins 任务 + Nginx 站点的完整流程；首例为 CCSL 工作台 APP（`ccsl/{uat,prod}/ccsl-workbench-app-*`，2026-12-03）。
 
 ## 排查部署是否生效
 

@@ -17,6 +17,7 @@
 | OTWMS 磁盘压力巡检 | [otwms-server/scripts/check_disk_pressure.py](otwms-server/scripts/check_disk_pressure.py) | OTWMS 导出、打印或任务写入异常时，只读检查容量、inode、大日志、临时文件和 HTTP |
 | OTWMS 应用日志手动止血 | [otwms-server/RUNBOOK.md](otwms-server/RUNBOOK.md) | 超大 stdout 同类复发时先验证并保存尾部再截断；脚本默认 dry-run，执行会丢弃旧日志，不做定时任务 |
 | OTWMS 磁盘修复专项回归 | [otwms-server/scripts/verify_disk_fixes.py](otwms-server/scripts/verify_disk_fixes.py) | 本地验证 POI 清理、旧版 Logback 轮转 XML 和巡检分级，不连接业务服务；不替代完整构建 |
+| Flutter Web 部署（Jenkins + Nginx） | [jenkins-service/FLUTTER_WEB_DEPLOY.md](jenkins-service/FLUTTER_WEB_DEPLOY.md) | 新 Flutter 工程上线 Web：DNS/证书预检、复制 webapp 任务建 UAT/生产 Jenkins 任务、Nginx 站点（Flutter 缓存规则）、首次部署验收 |
 | Jira 解决日期报表导出 | [wms-db/jira-service/RUNBOOK.md](wms-db/jira-service/RUNBOOK.md) | 用 export_report.py 按月份或日期区间生成 8 列 CSV；需本机 API 服务，暂未生成独立 Skill |
 
 ## 使用规则

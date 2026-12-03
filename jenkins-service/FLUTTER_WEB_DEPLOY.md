@@ -1,0 +1,77 @@
+# Flutter Web 部署到 CCSL 主应用服务器（Jenkins 工作流）
+
+把 Bitbucket 上的 Flutter 工程构建成 Web，经 Jenkins 部署到 CCSL 主应用服务器 `8.212.48.176`，由 Nginx 提供，`/api/` 反代到后端。
+首次用于 CCSL 工作台 APP（2026-12-03），以后新增同类站点照此执行。
+
+## 当前实例：CCSL 工作台 APP
+
+| 项 | UAT | 生产 |
+|---|---|---|
+| 域名 | `uat-workbench-app.ceccsl.com` | `ccsl-workbench-app.ceccsl.com` |
+| Jenkins 任务 | `ccsl/uat/ccsl-workbench-app-uat` | `ccsl/prod/ccsl-workbench-app-prod` |
+| 分支 | `*/qa` | `*/master` |
+| 服务器目录 | `/home/engineer/uat/workbench/dist` | `/home/engineer/prod/workbench/dist` |
+| 接口 | `/api/` → `127.0.0.1:8081` | `/api/` → `127.0.0.1:8080` |
+| Nginx 配置 | `/etc/nginx/conf.d/uat-workbench-app.ceccsl.com.conf` | `/etc/nginx/conf.d/ccsl-workbench-app.ceccsl.com.conf` |
+
+仓库 `FLUT/ccsl_workbench_app`（`https://jenkins@code.cambodianexpress.com/scm/flut/ccsl_workbench_app.git`，凭据 `jenkins (Bitbucket)`）。
+
+状态（2026-12-03）：
+- 两个 Jenkins 任务已建好并读回核对；仓库还没有代码，尚未构建。
+- Nginx 配置已放在服务器 `~sens/nginx-staging/workbench/`，非 root 语法检查通过，**待 23:00 后执行 `apply.sh` 启用**。
+
+## 流程
+
+### 1. 前置确认（只读）
+
+- DNS：问权威 DNS（`dig @f1g1ns2.dnspod.net <域名>`）是否为 `8.212.48.176`。`*.ceccsl.com` 有泛解析指向阿里云 CDN，新子域名必须单独加 A 记录；本机解析可能有缓存。
+- 证书：`*.ceccsl.com` 通配证书在 `/etc/nginx/ssl/ceccsl.com/{ecc,rsa}/`，`ceccsl.com` 子域名不用另申请。其他主域名要先解决证书。
+- 仓库：`git ls-remote` 确认存在和分支；Jenkins 里填 Repository URL 后离开输入框，没有报错即凭据可访问。
+- 包名：Flutter 工程的 Android 包名 / iOS Bundle ID 要与 Firebase 注册的一致（工作台：`com.cambodian.ccsl_workbench` / `com.cambodian.ccslWorkbench`）。
+
+### 2. 建 Jenkins 任务（Chrome，需用户授权）
+
+1. 在目标文件夹（`ccsl/uat`、`ccsl/prod`）点 New Item，名称填 `<应用>-uat|prod`，Copy from 选 `ccsl-webapp-uat|prod`（自由风格，带 `DEPLOY` 布尔参数，默认不部署，无推送自动触发）。
+2. 修改：Description 写域名、分支、目录；Repository URL 换成新仓库；分支 UAT `*/qa`、生产 `*/master`；**取消勾选** Provide Node & npm bin/ folder to PATH。
+3. Execute shell 换成下面的脚本（UAT 把 `prod` 换成 `uat`、`ENV=PROD` 换成 `ENV=UAT`），保存后重新打开配置页核对。
+
+```bash
+#!/bin/bash
+set -euo pipefail
+cd "$WORKSPACE"
+flutter --version
+flutter pub get
+flutter build web --release --dart-define=ENV=PROD
+if [[ "$DEPLOY" == "true" ]]; then
+  rm -f workbench.zip
+  (cd build/web && zip -qr ../../workbench.zip .)
+  ssh engineer@8.212.48.176 'mkdir -p ~/prod/workbench'
+  scp workbench.zip engineer@8.212.48.176:~/prod/workbench/dist.zip
+  ssh engineer@8.212.48.176 'set -e; cd ~/prod/workbench; rm -rf dist.new; mkdir dist.new; unzip -q dist.zip -d dist.new; test -f dist.new/index.html; rm -rf dist.prev; if [ -d dist ]; then mv dist dist.prev; fi; mv dist.new dist'
+fi
+```
+
+- 目录由 Jenkins 以 engineer 身份创建，不需要 sudo，也不需要预先放 `deploy.sh`。
+- 上一版保留为 `dist.prev`。回滚：`ssh engineer@… 'cd ~/prod/workbench && mv dist dist.bad && mv dist.prev dist'`。
+- 任务是全新的：只检出 `ccsl_workbench_app`，与其他 APP 仓库无关；Copy from 只复制 Jenkins 配置骨架（参数、SSH 部署方式），复制后仓库、分支、脚本都已替换。
+- Jenkins 机器上装有 Flutter（另一个任务 `APP/prod/CE-CCSL` 也在用，仅说明工具已存在），版本以首次构建日志的 `flutter --version` 为准；工程的 Dart SDK 约束要与之匹配。
+
+### 3. Nginx 站点（需 sudo，影响全站，23:00 后）
+
+- 以 `m-uat.ceccsl.com.conf` 为模板：`root` 指向部署目录，`try_files $uri $uri/ /index.html`，`/api/` 反代，通配证书，80 跳 443。
+- **缓存与 Vue 前端不同**：Flutter Web 的 `main.dart.js`、`flutter_bootstrap.js`、`assets/`、`canvaskit/` 文件名不带哈希，不能长缓存；全站 `Cache-Control: no-cache`（ETag 校验，未变返回 304），`index.html` 和 `flutter_service_worker.js` 用 `no-store`。
+- `gzip_types` 在 server 内重写时要带上全局列表，并加 `application/wasm`。
+- 先放到 `~sens/nginx-staging/<应用>/`，用独立测试主配置做 `nginx -t -c`（非 root 只会报日志目录无权限）。
+- 启用：`sudo bash ~/nginx-staging/workbench/apply.sh`。脚本不覆盖已有文件，先 `nginx -t`，失败自动撤回，成功才 `reload`，并检查新旧站点状态码。撤销：`sudo bash … apply.sh rollback`。
+
+### 4. 首次部署与验收
+
+1. 开发推代码到 `qa` 后，在 Jenkins 用 Build with Parameters 勾选 `DEPLOY` 构建 UAT。
+2. 只读核对：`jenkins_builds.py list/log --job ccsl/uat/<任务>` 看结果、检出提交和 `flutter --version`；服务器 `ls ~engineer/uat/<应用>/dist`。
+3. 浏览器打开域名：页面加载、`/api/` 请求走 8081、刷新深层路由不 404；再按同样方式部署生产。
+4. 留意首次加载体积（`canvaskit` 数 MB）；服务器公网出口 10 Mbps，集中访问时见 `m.ceccsl.com` 出口事件。
+
+## 边界
+
+- 改 Jenkins 配置、触发构建需用户授权；改 Nginx 需用户输入 sudo 密码，影响运行中业务的操作在 23:00 后。
+- 不读取或复制 Jenkins 凭据、`credentials.xml`；签名文件、APNs `.p8`、服务账号 JSON 不进仓库。

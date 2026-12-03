@@ -4,6 +4,7 @@
 
 ---
 
+- 2026-12-03 — [jenkins-service](jenkins-service/FLUTTER_WEB_DEPLOY.md) 新增 Flutter Web 部署工作流；CCSL 工作台 APP 已建 Jenkins 任务 `ccsl/{uat,prod}/ccsl-workbench-app-*`，Nginx 配置待 23:00 后启用，仓库尚无代码。
 - 2026-11-28 — 新增 [api_google_geo](api_google_geo/README.md) 子项目，从 `/Users/lingang/work/api_google_geo` 复制（文档和 `schema.sql`，尚无代码）。
 - 2026-11-28 — 新增 [wms-db/bitbucket-service](wms-db/bitbucket-service/README.md) Bitbucket REST 只读脚本（sens 账号，凭据在 Git 忽略的 .local）；匿名连通已验证，认证接口待用户填写密码后验证。
 - 2026-11-28 — [wms-db](wms-db/BITBUCKET_USER_CLEANUP_2026-11-28.md) 2026 年前创建的未解决问题 55 个关闭为 Won't Do；CE-2140 无可用工作流操作，待处理。
