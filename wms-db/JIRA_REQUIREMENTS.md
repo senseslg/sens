@@ -11,7 +11,7 @@ Jira 地址为 [issue.cambodianexpress.com](https://issue.cambodianexpress.com/)
 ## 接入约定
 
 - 优先 API，无法规范操作时再用 Chrome；不直接向 Jira 数据库插入或修改需求。
-- 根据实际项目 metadata 确定类型、必填字段和允许值。当前 CCSL/CE 任务类型为 `10300`，报告人必填；其他项目与后续变更仍需重新查询。
+- 根据实际项目 metadata 确定类型 ID、必填字段和允许值；业务分类以 [问题类型约定](jira-service/ISSUE_TYPES.md) 为准，旧 ID 仅作历史参考。
 - 创建先预检查和查重，提交后核对关键字段；关闭/不做须有指定编号与原因，通过工作流记录状态、解决结果和备注。
 - 导出默认偏好 **CSV（所有域）**。服务支持全部 API 字段 CSV，但不能将其视为后台全域等价。周报/月报改用按解决日期筛选的精简 8 列，已核对原生样本并导出九月 152 条；可用 `export_report.py` 重复导出，详见服务 Runbook。
 - Python 服务在用户本机 `127.0.0.1:8765`，不是部署在 `wms-db` 的新容器；Jira 账号凭据与本地服务密钥分别管理，浏览器 Cookie 不搬入脚本。
@@ -24,7 +24,7 @@ Jira 地址为 [issue.cambodianexpress.com](https://issue.cambodianexpress.com/)
 | 信息 | 约定 | Jira/API 对应 |
 |---|---|---|
 | 项目平台 | 如代购商城、CCSL；匹配真实项目 | `project` |
-| 类型 | 如开发任务、故障；匹配项目实际问题类型 | `issue_type_id` |
+| 类型 | 任务、新开发故障、改进、线上故障；定义见 [类型约定](jira-service/ISSUE_TYPES.md) | `issue_type_id` |
 | 模块 | 如 APP、后端、前端、H5，可多选 | `extra_fields.components`，使用目标项目的模块 ID |
 | 需求标题 | 保留用户给定标题 | `summary` |
 | 需求描述 | 说明需要处理的事项；已知问题可以简洁，不强制扩写 | `description` |

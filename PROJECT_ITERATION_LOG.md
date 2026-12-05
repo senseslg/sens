@@ -4,6 +4,7 @@
 
 ---
 
+- 2026-12-05 — 更新 [Jira 问题类型约定](wms-db/jira-service/ISSUE_TYPES.md)：任务（新项目、新功能、大的逻辑变动）、新开发故障、改进、线上故障；提交前匹配项目 metadata，不改写历史问题或报表脚本。
 - 2026-12-03 — [jenkins-service](jenkins-service/FLUTTER_WEB_DEPLOY.md) 新增 Flutter Web 部署工作流；CCSL 工作台 APP 已建 Jenkins 任务 `ccsl/{uat,prod}/ccsl-workbench-app-*`，Nginx 配置待 23:00 后启用，仓库尚无代码。
 - 2026-11-28 — 新增 [api_google_geo](api_google_geo/README.md) 子项目，从 `/Users/lingang/work/api_google_geo` 复制（文档和 `schema.sql`，尚无代码）。
 - 2026-11-28 — 新增 [wms-db/bitbucket-service](wms-db/bitbucket-service/README.md) Bitbucket REST 只读脚本（sens 账号，凭据在 Git 忽略的 .local）；匿名连通已验证，认证接口待用户填写密码后验证。
